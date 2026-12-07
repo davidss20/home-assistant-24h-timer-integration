@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-07
+
+### Changed
+- 📅 Per-day schedule tabs (and the day lists in `schedule_days`) start on the first workday, so Sunday–Thursday workdays show Sunday to Saturday. Monday–Friday workdays still show Monday to Sunday.
+
 ## [1.5.0] - 2026-12-07
 
 ### Added

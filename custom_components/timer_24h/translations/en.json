@@ -12,7 +12,7 @@
           "slot_resolution": "Slot interval",
           "control_mode": "Entity control",
           "schedule_mode": "Weekday schedules",
-          "workdays": "Workdays (for 'Workdays + weekend')"
+          "workdays": "Workdays"
         },
         "data_description": {
           "name": "Give your timer a descriptive name",
@@ -22,7 +22,7 @@
           "slot_resolution": "15 minutes: tap each quarter separately. 30 minutes: classic two-ring view; each tap covers half an hour.",
           "control_mode": "Keep in sync: entities are set to match the schedule at every slot (manual changes are reverted at the next slot). Only at start and end: entities are switched only when an on period starts or ends, so you can still operate them manually in between.",
           "schedule_mode": "Use one schedule for every day, separate schedules for workdays and the weekend, or a separate schedule for each day of the week.",
-          "workdays": "Days that use the workdays schedule. All other days use the weekend schedule."
+          "workdays": "Days that use the workdays schedule; all other days use the weekend schedule. Also sets the week order in the card: it starts on the first workday (Sunday-Thursday workdays show Sun to Sat)."
         }
       }
     },
@@ -46,7 +46,7 @@
           "slot_resolution": "Slot interval",
           "control_mode": "Entity control",
           "schedule_mode": "Weekday schedules",
-          "workdays": "Workdays (for 'Workdays + weekend')"
+          "workdays": "Workdays"
         },
         "data_description": {
           "name": "Give your timer a descriptive name",
@@ -56,7 +56,7 @@
           "slot_resolution": "15 minutes: tap each quarter separately. 30 minutes: classic two-ring view; each tap covers half an hour.",
           "control_mode": "Keep in sync: entities are set to match the schedule at every slot (manual changes are reverted at the next slot). Only at start and end: entities are switched only when an on period starts or ends, so you can still operate them manually in between.",
           "schedule_mode": "Use one schedule for every day, separate schedules for workdays and the weekend, or a separate schedule for each day of the week.",
-          "workdays": "Days that use the workdays schedule. All other days use the weekend schedule."
+          "workdays": "Days that use the workdays schedule; all other days use the weekend schedule. Also sets the week order in the card: it starts on the first workday (Sunday-Thursday workdays show Sun to Sat)."
         }
       }
     }

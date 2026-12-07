@@ -242,7 +242,7 @@ async def run() -> None:
     check("Friday uses weekend schedule (Sun-Thu workweek)", ww.active_schedule == "weekend")
     at(6, 12, 0)  # Sunday
     check("Sunday uses workdays schedule (Sun-Thu workweek)", ww.active_schedule == "workdays")
-    check("schedule_days", ww.schedule_days() == {"workdays": ["mon", "tue", "wed", "thu", "sun"], "weekend": ["fri", "sat"]},
+    check("schedule_days", ww.schedule_days() == {"workdays": ["sun", "mon", "tue", "wed", "thu"], "weekend": ["fri", "sat"]},
           str(ww.schedule_days()))
 
     # weekend: 08:00-09:00 instead of 06:00-06:45
@@ -279,7 +279,7 @@ async def run() -> None:
     # switch to per-day: each day starts from its workweek group
     per_day = Timer24HCoordinator(ww.hass, FakeEntry({**ww.config_entry.options, "schedule_mode": "per_day"}))  # type: ignore[arg-type]
     pd = per_day.encoded_schedules()
-    check("per_day has 7 schedules", list(pd) == ["mon", "tue", "wed", "thu", "fri", "sat", "sun"])
+    check("per_day with Sun-Thu workdays lists Sunday first", list(pd) == ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], str(list(pd)))
     check("per_day Friday seeded from weekend", pd["fri"] == enc["weekend"])
     check("per_day Sunday seeded from workdays", pd["sun"] == enc["workdays"])
     back = Timer24HCoordinator(ww.hass, FakeEntry({**ww.config_entry.options, "schedule_mode": "daily"}))  # type: ignore[arg-type]
@@ -291,6 +291,12 @@ async def run() -> None:
     await per_day.async_copy_schedule("fri", ["mon", "tue"])
     pd = per_day.encoded_schedules()
     check("copy_schedule copies onto targets", pd["mon"] == pd["tue"] == pd["fri"] and pd["wed"] != pd["fri"])
+
+    default_week = make({"schedule_mode": "per_day"})
+    check("per_day with Mon-Fri workdays lists Monday first",
+          default_week.schedule_keys() == ["mon", "tue", "wed", "thu", "fri", "sat", "sun"])
+    no_weekend = make({"schedule_mode": "per_day", "workdays": list(coordinator_module.WEEKDAYS)})
+    check("per_day without a weekend lists Monday first", no_weekend.schedule_keys()[0] == "mon")
 
     # --- 5. midnight between different day schedules -----------------------
     late = make({"schedule_mode": "per_day", "control_mode": "transitions"})

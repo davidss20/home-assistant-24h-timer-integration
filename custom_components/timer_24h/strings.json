@@ -12,7 +12,7 @@
           "slot_resolution": "Slot interval",
           "control_mode": "Entity control",
           "schedule_mode": "Weekday schedules",
-          "workdays": "Workdays (for 'Workdays + weekend')"
+          "workdays": "Workdays"
         }
       }
     },
@@ -36,7 +36,7 @@
           "slot_resolution": "Slot interval",
           "control_mode": "Entity control",
           "schedule_mode": "Weekday schedules",
-          "workdays": "Workdays (for 'Workdays + weekend')"
+          "workdays": "Workdays"
         }
       }
     }

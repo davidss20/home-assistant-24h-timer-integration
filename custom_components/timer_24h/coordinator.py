@@ -394,24 +394,39 @@ class Timer24HCoordinator(DataUpdateCoordinator):
         """Return the weekday keys that use the workdays schedule."""
         return list(self._workdays)
 
+    def week_order(self) -> list[str]:
+        """Weekday keys in display order, starting on the first workday.
+
+        The week starts on the workday that follows a non-workday, so
+        Monday-Friday workdays give Mon..Sun and Sunday-Thursday workdays
+        give Sun..Sat. Without a weekend the week starts on Monday.
+        """
+        workdays = set(self._workdays)
+        if workdays and len(workdays) < len(WEEKDAYS):
+            for index, day in enumerate(WEEKDAYS):
+                if day in workdays and WEEKDAYS[index - 1] not in workdays:
+                    return WEEKDAYS[index:] + WEEKDAYS[:index]
+        return list(WEEKDAYS)
+
     def schedule_keys(self) -> list[str]:
         """Schedule keys used by the current schedule mode, in display order."""
         if self._schedule_mode == SCHEDULE_MODE_WORKWEEK:
             return [SCHEDULE_WORKDAYS, SCHEDULE_WEEKEND]
         if self._schedule_mode == SCHEDULE_MODE_PER_DAY:
-            return list(WEEKDAYS)
+            return self.week_order()
         return [SCHEDULE_ALL]
 
     def schedule_days(self) -> dict[str, list[str]]:
         """Weekday keys covered by each schedule of the current mode."""
+        week = self.week_order()
         if self._schedule_mode == SCHEDULE_MODE_WORKWEEK:
             return {
-                SCHEDULE_WORKDAYS: list(self._workdays),
-                SCHEDULE_WEEKEND: [day for day in WEEKDAYS if day not in self._workdays],
+                SCHEDULE_WORKDAYS: [day for day in week if day in self._workdays],
+                SCHEDULE_WEEKEND: [day for day in week if day not in self._workdays],
             }
         if self._schedule_mode == SCHEDULE_MODE_PER_DAY:
-            return {day: [day] for day in WEEKDAYS}
-        return {SCHEDULE_ALL: list(WEEKDAYS)}
+            return {day: [day] for day in week}
+        return {SCHEDULE_ALL: week}
 
     def schedule_key_for(self, when: datetime) -> str:
         """Return the schedule key that applies on the date of ``when``."""

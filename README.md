@@ -138,7 +138,7 @@ quarter_labels: always  # 15-min view: 'always' or 'selected' (only the tapped h
 | `slot_resolution` | string | ❌ | Slot interval: `15` or `30` minutes (also in the card editor) |
 | `control_mode` | string | ❌ | `enforce` (default): keep entities in sync with the schedule at every slot. `transitions`: only switch entities when an on period starts or ends, so they can also be operated manually |
 | `schedule_mode` | string | ❌ | `daily` (default): one schedule for every day. `workweek`: one schedule for workdays and one for the weekend. `per_day`: a separate schedule for each day of the week |
-| `workdays` | list | ❌ | Days that use the workdays schedule in `workweek` mode (default Monday–Friday). All other days use the weekend schedule |
+| `workdays` | list | ❌ | Days that use the workdays schedule in `workweek` mode (default Monday–Friday). All other days use the weekend schedule. Also sets the week order of the card tabs: the week starts on the first workday |
 
 ### Entity Control Mode
 
@@ -155,7 +155,7 @@ Choose **Weekday schedules** in the timer's *Configure* dialog:
 
 - **Same schedule every day** – the classic single clock
 - **Workdays + weekend** – two clocks; pick which days are workdays (for example Sunday–Thursday)
-- **Separate schedule for each day** – seven clocks
+- **Separate schedule for each day** – seven clocks, in week order starting on the first workday (Sunday–Thursday workdays give Sun … Sat)
 
 When you switch mode, new schedules start as a copy of the schedule that covered the same days, and switching back restores the earlier schedules. The card shows a row of tabs above the clock (today's tab is bold); tap a tab to view and edit that schedule. Period starts and ends are detected across midnight, so a period from Friday 23:00 to Saturday 01:00 works even when Friday and Saturday use different schedules.
 
