@@ -9,14 +9,20 @@
           "entities": "Entities to Control",
           "home_sensors": "Activation Conditions (optional)",
           "home_logic": "Condition Logic",
-          "slot_resolution": "Slot interval"
+          "slot_resolution": "Slot interval",
+          "control_mode": "Entity control",
+          "schedule_mode": "Weekday schedules",
+          "workdays": "Workdays (for 'Workdays + weekend')"
         },
         "data_description": {
           "name": "Give your timer a descriptive name",
           "entities": "Select entities that will be automatically controlled by this timer",
           "home_sensors": "Select sensors/entities that determine when timer should activate (e.g., home presence, Shabbat mode, vacation mode, temperature). Leave empty to always activate.",
           "home_logic": "OR: Timer activates if ANY condition is met. AND: Timer activates only if ALL conditions are met.",
-          "slot_resolution": "15 minutes: tap each quarter separately. 30 minutes: classic two-ring view; each tap covers half an hour."
+          "slot_resolution": "15 minutes: tap each quarter separately. 30 minutes: classic two-ring view; each tap covers half an hour.",
+          "control_mode": "Keep in sync: entities are set to match the schedule at every slot (manual changes are reverted at the next slot). Only at start and end: entities are switched only when an on period starts or ends, so you can still operate them manually in between.",
+          "schedule_mode": "Use one schedule for every day, separate schedules for workdays and the weekend, or a separate schedule for each day of the week.",
+          "workdays": "Days that use the workdays schedule. All other days use the weekend schedule."
         }
       }
     },
@@ -37,14 +43,20 @@
           "entities": "Entities to Control",
           "home_sensors": "Activation Conditions (optional)",
           "home_logic": "Condition Logic",
-          "slot_resolution": "Slot interval"
+          "slot_resolution": "Slot interval",
+          "control_mode": "Entity control",
+          "schedule_mode": "Weekday schedules",
+          "workdays": "Workdays (for 'Workdays + weekend')"
         },
         "data_description": {
           "name": "Give your timer a descriptive name",
           "entities": "Select entities that will be automatically controlled by this timer",
           "home_sensors": "Select sensors/entities that determine when timer should activate (e.g., home presence, Shabbat mode, vacation mode, temperature). Leave empty to always activate.",
           "home_logic": "OR: Timer activates if ANY condition is met. AND: Timer activates only if ALL conditions are met.",
-          "slot_resolution": "15 minutes: tap each quarter separately. 30 minutes: classic two-ring view; each tap covers half an hour."
+          "slot_resolution": "15 minutes: tap each quarter separately. 30 minutes: classic two-ring view; each tap covers half an hour.",
+          "control_mode": "Keep in sync: entities are set to match the schedule at every slot (manual changes are reverted at the next slot). Only at start and end: entities are switched only when an on period starts or ends, so you can still operate them manually in between.",
+          "schedule_mode": "Use one schedule for every day, separate schedules for workdays and the weekend, or a separate schedule for each day of the week.",
+          "workdays": "Days that use the workdays schedule. All other days use the weekend schedule."
         }
       }
     }
@@ -65,6 +77,10 @@
         "minute": {
           "name": "Minute",
           "description": "Minute (0, 15, 30, or 45)"
+        },
+        "schedule": {
+          "name": "Schedule",
+          "description": "Which schedule to change (all, workdays, weekend, or mon..sun). Defaults to today's schedule"
         }
       }
     },
@@ -79,6 +95,10 @@
         "slots": {
           "name": "Slots",
           "description": "List of slots to set with hour, minute, and isActive properties"
+        },
+        "schedule": {
+          "name": "Schedule",
+          "description": "Which schedule to change (all, workdays, weekend, or mon..sun). Defaults to today's schedule"
         }
       }
     },
@@ -89,6 +109,10 @@
         "entity_id": {
           "name": "Entity",
           "description": "The timer entity to control"
+        },
+        "schedule": {
+          "name": "Schedule",
+          "description": "Which schedule to change (all, workdays, weekend, or mon..sun). Defaults to today's schedule"
         }
       }
     },
@@ -104,6 +128,50 @@
           "name": "Slot interval",
           "description": "15 or 30 minutes"
         }
+      }
+    },
+    "copy_schedule": {
+      "name": "Copy schedule",
+      "description": "Copy one schedule (for example workdays) onto other schedules of the timer",
+      "fields": {
+        "entity_id": {
+          "name": "Entity",
+          "description": "The timer entity to control"
+        },
+        "source": {
+          "name": "Source schedule",
+          "description": "Schedule to copy: all, workdays, weekend, or mon..sun"
+        },
+        "targets": {
+          "name": "Target schedules",
+          "description": "Schedules to overwrite. Leave empty to copy onto every other schedule"
+        }
+      }
+    }
+  },
+  "selector": {
+    "control_mode": {
+      "options": {
+        "enforce": "Keep entities in sync with the schedule (default)",
+        "transitions": "Only switch entities when an on period starts or ends (allows manual control)"
+      }
+    },
+    "schedule_mode": {
+      "options": {
+        "daily": "Same schedule every day",
+        "workweek": "Workdays + weekend",
+        "per_day": "Separate schedule for each day"
+      }
+    },
+    "workdays": {
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
       }
     }
   }

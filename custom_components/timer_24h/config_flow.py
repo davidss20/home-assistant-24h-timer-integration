@@ -19,9 +19,18 @@ from .const import (
     CONF_HOME_SENSORS,
     CONF_HOME_LOGIC,
     CONF_SLOT_RESOLUTION,
+    CONF_CONTROL_MODE,
+    CONF_SCHEDULE_MODE,
+    CONF_WORKDAYS,
+    CONTROL_MODES,
     DEFAULT_NAME,
     DEFAULT_HOME_LOGIC,
     DEFAULT_SLOT_RESOLUTION,
+    DEFAULT_CONTROL_MODE,
+    DEFAULT_SCHEDULE_MODE,
+    DEFAULT_WORKDAYS,
+    SCHEDULE_MODES,
+    WEEKDAYS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -44,6 +53,43 @@ SUPPORTED_SENSOR_DOMAINS = [
     "sensor",
     "input_boolean",
 ]
+
+
+def _behavior_schema(options: dict[str, Any]) -> dict:
+    """Schema fields for entity control and weekday schedules."""
+    return {
+        vol.Optional(
+            CONF_CONTROL_MODE,
+            default=options.get(CONF_CONTROL_MODE, DEFAULT_CONTROL_MODE),
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=list(CONTROL_MODES),
+                mode=selector.SelectSelectorMode.LIST,
+                translation_key=CONF_CONTROL_MODE,
+            )
+        ),
+        vol.Optional(
+            CONF_SCHEDULE_MODE,
+            default=options.get(CONF_SCHEDULE_MODE, DEFAULT_SCHEDULE_MODE),
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=list(SCHEDULE_MODES),
+                mode=selector.SelectSelectorMode.LIST,
+                translation_key=CONF_SCHEDULE_MODE,
+            )
+        ),
+        vol.Optional(
+            CONF_WORKDAYS,
+            default=list(options.get(CONF_WORKDAYS, DEFAULT_WORKDAYS)),
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=list(WEEKDAYS),
+                multiple=True,
+                mode=selector.SelectSelectorMode.LIST,
+                translation_key=CONF_WORKDAYS,
+            )
+        ),
+    }
 
 
 def _filter_entities(hass: HomeAssistant, domains: list[str]) -> list[str]:
@@ -102,6 +148,7 @@ class Timer24HConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 vol.Optional(
                     CONF_SLOT_RESOLUTION, default=DEFAULT_SLOT_RESOLUTION
                 ): vol.In(["15", "30"]),
+                **_behavior_schema({}),
             }
         )
 
@@ -168,6 +215,7 @@ class Timer24HOptionsFlow(config_entries.OptionsFlow):
                         options.get(CONF_SLOT_RESOLUTION, DEFAULT_SLOT_RESOLUTION)
                     ),
                 ): vol.In(["15", "30"]),
+                **_behavior_schema(options),
             }
         )
 

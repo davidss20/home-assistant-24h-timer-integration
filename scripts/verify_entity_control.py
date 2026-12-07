@@ -168,7 +168,10 @@ def make_coordinator(
     coordinator._home_status = home_status
     coordinator._last_controlled_states = {}
     coordinator._last_command_times = {}
-    coordinator._time_slots = []
+    coordinator._schedules = {"all": []}
+    coordinator._control_mode = "enforce"
+    coordinator._schedule_mode = "daily"
+    coordinator._workdays = ["mon", "tue", "wed", "thu", "fri"]
     coordinator.get_current_slot = lambda: {  # type: ignore[method-assign]
         "hour": 10,
         "minute": 0,

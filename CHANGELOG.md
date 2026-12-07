@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-07
+
+### Added
+- 🖐️ **Entity control mode** option. *Keep in sync* (default) is the existing behavior. *Only at start and end* switches entities only when an on period starts or ends (or the current slot is edited), so they can also be switched manually in between.
+- 📅 **Weekday schedules** option: one schedule for every day (default), workdays + weekend with configurable workdays, or a separate schedule for each day. The card shows a tab per schedule.
+- `schedule` field on `toggle_slot`, `toggle_hour`, `set_slots` and `clear_all`, and a new `copy_schedule` service.
+- Sensor attributes `control_mode`, `schedule_mode`, `active_schedule`, `schedule_days` and `schedules`.
+
 ## [1.4.5] - 2026-11-07
 
 ### Fixed

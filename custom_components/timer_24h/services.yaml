@@ -31,6 +31,16 @@ toggle_slot:
           max: 45
           step: 15
           mode: box
+    schedule:
+      name: Schedule
+      description: >
+        Which schedule to change when weekday schedules are used: all,
+        workdays, weekend, or mon, tue, wed, thu, fri, sat, sun.
+        Defaults to today's schedule.
+      required: false
+      example: workdays
+      selector:
+        text:
 
 toggle_hour:
   name: Toggle whole hour
@@ -57,6 +67,16 @@ toggle_hour:
           min: 0
           max: 23
           mode: box
+    schedule:
+      name: Schedule
+      description: >
+        Which schedule to change when weekday schedules are used: all,
+        workdays, weekend, or mon, tue, wed, thu, fri, sat, sun.
+        Defaults to today's schedule.
+      required: false
+      example: workdays
+      selector:
+        text:
 
 set_slots:
   name: Set time slots
@@ -77,6 +97,16 @@ set_slots:
       example: '[{"hour": 8, "minute": 0, "isActive": true}]'
       selector:
         object:
+    schedule:
+      name: Schedule
+      description: >
+        Which schedule to change when weekday schedules are used: all,
+        workdays, weekend, or mon, tue, wed, thu, fri, sat, sun.
+        Defaults to today's schedule.
+      required: false
+      example: workdays
+      selector:
+        text:
 
 clear_all:
   name: Clear all slots
@@ -90,6 +120,16 @@ clear_all:
         entity:
           integration: timer_24h
           domain: sensor
+    schedule:
+      name: Schedule
+      description: >
+        Which schedule to change when weekday schedules are used: all,
+        workdays, weekend, or mon, tue, wed, thu, fri, sat, sun.
+        Defaults to today's schedule.
+      required: false
+      example: workdays
+      selector:
+        text:
 
 set_enabled:
   name: Set enabled
@@ -220,3 +260,32 @@ set_slot_resolution:
           options:
             - "15"
             - "30"
+
+copy_schedule:
+  name: Copy schedule
+  description: >
+    Copy one schedule onto other schedules of the timer, for example copy
+    Monday onto every other day before adjusting the weekend.
+  fields:
+    entity_id:
+      name: Timer entity
+      description: The Timer 24H sensor entity.
+      required: true
+      selector:
+        entity:
+          integration: timer_24h
+          domain: sensor
+    source:
+      name: Source schedule
+      description: Schedule to copy (all, workdays, weekend, or mon..sun).
+      required: true
+      example: mon
+      selector:
+        text:
+    targets:
+      name: Target schedules
+      description: Schedules to overwrite. Leave empty to copy onto every other schedule.
+      required: false
+      example: '["tue", "wed"]'
+      selector:
+        object:

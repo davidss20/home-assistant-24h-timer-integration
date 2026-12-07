@@ -136,6 +136,28 @@ quarter_labels: always  # 15-min view: 'always' or 'selected' (only the tapped h
 | `home_sensors` | list | ❌ | Activation condition sensors (e.g., home presence, Shabbat mode, vacation) |
 | `home_logic` | string | ❌ | Condition logic: OR or AND |
 | `slot_resolution` | string | ❌ | Slot interval: `15` or `30` minutes (also in the card editor) |
+| `control_mode` | string | ❌ | `enforce` (default): keep entities in sync with the schedule at every slot. `transitions`: only switch entities when an on period starts or ends, so they can also be operated manually |
+| `schedule_mode` | string | ❌ | `daily` (default): one schedule for every day. `workweek`: one schedule for workdays and one for the weekend. `per_day`: a separate schedule for each day of the week |
+| `workdays` | list | ❌ | Days that use the workdays schedule in `workweek` mode (default Monday–Friday). All other days use the weekend schedule |
+
+### Entity Control Mode
+
+| Mode | What the timer does | Manual control |
+|------|---------------------|----------------|
+| **Keep in sync** (`enforce`, default) | At every slot boundary, at startup and whenever settings change, entities are set to match the schedule | A manual change is reverted at the next slot (within 15 minutes) |
+| **Only at start and end** (`transitions`) | Entities are turned on when an on period starts and turned off when it ends. Editing the current slot also counts as a start or end | Works: switch the entity on or off by hand at any time; the timer only acts at the next period start or end |
+
+In `transitions` mode, restarting Home Assistant, reloading the integration, enabling the timer or an activation condition becoming true does **not** switch entities. Activation conditions still apply: if they are not met when a period starts or ends, nothing is switched.
+
+### Weekday Schedules
+
+Choose **Weekday schedules** in the timer's *Configure* dialog:
+
+- **Same schedule every day** – the classic single clock
+- **Workdays + weekend** – two clocks; pick which days are workdays (for example Sunday–Thursday)
+- **Separate schedule for each day** – seven clocks
+
+When you switch mode, new schedules start as a copy of the schedule that covered the same days, and switching back restores the earlier schedules. The card shows a row of tabs above the clock (today's tab is bold); tap a tab to view and edit that schedule. Period starts and ends are detected across midnight, so a period from Friday 23:00 to Saturday 01:00 works even when Friday and Saturday use different schedules.
 
 ### Card Settings
 
@@ -230,6 +252,30 @@ data:
       isActive: false
 ```
 
+### `schedule` field (weekday schedules)
+
+`toggle_slot`, `toggle_hour`, `set_slots` and `clear_all` accept an optional `schedule`: `all`, `workdays`, `weekend`, or `mon` … `sun`, depending on the schedule mode. Without it they change today's schedule.
+
+```yaml
+service: timer_24h.toggle_hour
+data:
+  entity_id: sensor.timer_24h_lighting
+  hour: 8
+  schedule: weekend
+```
+
+### `timer_24h.copy_schedule`
+
+Copy one schedule onto others (leave `targets` empty to copy onto every other schedule).
+
+```yaml
+service: timer_24h.copy_schedule
+data:
+  entity_id: sensor.timer_24h_lighting
+  source: mon
+  targets: [tue, wed, thu]
+```
+
 ### `timer_24h.clear_all`
 
 Clear all time slots.
@@ -308,7 +354,12 @@ The timer sensor exposes several attributes that you can use in automations and 
 
 | Attribute | Type | Description |
 |-----------|------|-------------|
-| `time_slots` | list | All 96 time slots (15-minute segments) |
+| `time_slots` | list | All 96 time slots (15-minute segments) of today's schedule |
+| `control_mode` | string | `enforce` or `transitions` |
+| `schedule_mode` | string | `daily`, `workweek` or `per_day` |
+| `active_schedule` | string | Schedule used today (`all`, `workdays`, `weekend`, `mon` … `sun`) |
+| `schedule_days` | dict | Days covered by each schedule |
+| `schedules` | dict | Every schedule of the current mode as a 96-character string of `0`/`1` (index = hour × 4 + quarter) |
 | `current_slot` | dict | Current time slot with hour, minute, and isActive |
 | `home_status` | boolean | Whether activation conditions are met |
 | `home_sensors` | list | Activation condition entity IDs |

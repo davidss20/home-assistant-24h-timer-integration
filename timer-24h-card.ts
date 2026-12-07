@@ -49,6 +49,8 @@ export class Timer24HCard extends LitElement implements LovelaceCard {
   @state() private draftConditionLogic: 'OR' | 'AND' = 'OR';
   @state() private conditionsSaving: boolean = false;
   @state() private selectedHour: number | null = null;
+  // Schedule (day group) shown in the clock; null = today's schedule
+  @state() private selectedSchedule: string | null = null;
 
   /** Hold duration that turns a quarter tap into a whole-hour toggle */
   private static readonly LONG_PRESS_MS = 500;
@@ -123,7 +125,8 @@ export class Timer24HCard extends LitElement implements LovelaceCard {
       changedProps.has('draftConditionSensors') ||
       changedProps.has('draftConditionLogic') ||
       changedProps.has('conditionsSaving') ||
-      changedProps.has('selectedHour')
+      changedProps.has('selectedHour') ||
+      changedProps.has('selectedSchedule')
     ) {
       return true;
     }
@@ -152,6 +155,15 @@ export class Timer24HCard extends LitElement implements LovelaceCard {
       }
 
       if (oldState?.attributes.slot_resolution !== newState?.attributes.slot_resolution) {
+        return true;
+      }
+
+      if (
+        JSON.stringify(oldState?.attributes.schedules || {}) !==
+          JSON.stringify(newState?.attributes.schedules || {}) ||
+        oldState?.attributes.schedule_mode !== newState?.attributes.schedule_mode ||
+        oldState?.attributes.active_schedule !== newState?.attributes.active_schedule
+      ) {
         return true;
       }
       
@@ -256,9 +268,81 @@ export class Timer24HCard extends LitElement implements LovelaceCard {
     if (!entity || !entity.attributes.time_slots) {
       return this.getDemoTimeSlots();
     }
-    
+
+    // Weekday schedules: show the schedule picked in the tab bar
+    const key = this.getShownScheduleKey();
+    const encoded: string | undefined = key ? entity.attributes.schedules?.[key] : undefined;
+    if (key && key !== entity.attributes.active_schedule && typeof encoded === 'string' && encoded.length === 96) {
+      return this.decodeSchedule(encoded);
+    }
+
     // Return server state directly - no optimistic updates
     return entity.attributes.time_slots;
+  }
+
+  private decodeSchedule(encoded: string): TimeSlot[] {
+    const quarters = [0, 15, 30, 45];
+    return Array.from(encoded).map((char, index) => ({
+      hour: Math.floor(index / 4),
+      minute: quarters[index % 4],
+      isActive: char === '1',
+    }));
+  }
+
+  /** Schedule keys of the current schedule mode (one key = no tabs). */
+  private getScheduleKeys(): string[] {
+    const schedules = this.getEntityState()?.attributes?.schedules;
+    return schedules && typeof schedules === 'object' ? Object.keys(schedules) : [];
+  }
+
+  private getActiveScheduleKey(): string | undefined {
+    return this.getEntityState()?.attributes?.active_schedule;
+  }
+
+  /** Schedule currently shown in the clock (undefined = single daily schedule). */
+  private getShownScheduleKey(): string | undefined {
+    const keys = this.getScheduleKeys();
+    if (keys.length <= 1) return undefined;
+    if (this.selectedSchedule && keys.includes(this.selectedSchedule)) {
+      return this.selectedSchedule;
+    }
+    return this.getActiveScheduleKey();
+  }
+
+  /** Extra service data that targets the schedule shown in the clock. */
+  private scheduleServiceData(): Record<string, string> {
+    const key = this.getShownScheduleKey();
+    return key ? { schedule: key } : {};
+  }
+
+  private isShowingToday(): boolean {
+    const key = this.getShownScheduleKey();
+    return !key || key === this.getActiveScheduleKey();
+  }
+
+  private scheduleLabel(key: string): string {
+    return this.localize(`schedule_${key}`);
+  }
+
+  private renderScheduleTabs(): TemplateResult | string {
+    const keys = this.getScheduleKeys();
+    if (keys.length <= 1) return '';
+    const shown = this.getShownScheduleKey();
+    const today = this.getActiveScheduleKey();
+    return html`
+      <div class="schedule-tabs" role="tablist">
+        ${keys.map((key) => html`
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${key === shown ? 'true' : 'false'}"
+            class="schedule-tab ${key === shown ? 'selected' : ''} ${key === today ? 'today' : ''}"
+            title="${key === today ? this.localize('today') : ''}"
+            @click=${() => { this.selectedSchedule = key; this.selectedHour = null; }}
+          >${this.scheduleLabel(key)}</button>
+        `)}
+      </div>
+    `;
   }
 
   private getSlotResolution(): 15 | 30 {
@@ -386,6 +470,17 @@ export class Timer24HCard extends LitElement implements LovelaceCard {
         condition_met: 'Met',
         condition_not_met: 'Not met',
         edit_conditions: 'Edit',
+        today: 'Today',
+        schedule_all: 'Every day',
+        schedule_workdays: 'Workdays',
+        schedule_weekend: 'Weekend',
+        schedule_mon: 'Mon',
+        schedule_tue: 'Tue',
+        schedule_wed: 'Wed',
+        schedule_thu: 'Thu',
+        schedule_fri: 'Fri',
+        schedule_sat: 'Sat',
+        schedule_sun: 'Sun',
       },
       he: {
         active: 'פעיל',
@@ -423,6 +518,17 @@ export class Timer24HCard extends LitElement implements LovelaceCard {
         condition_met: 'מתקיים',
         condition_not_met: 'לא מתקיים',
         edit_conditions: 'ערוך',
+        today: 'היום',
+        schedule_all: 'כל יום',
+        schedule_workdays: 'ימי עבודה',
+        schedule_weekend: 'סוף שבוע',
+        schedule_mon: 'ב׳',
+        schedule_tue: 'ג׳',
+        schedule_wed: 'ד׳',
+        schedule_thu: 'ה׳',
+        schedule_fri: 'ו׳',
+        schedule_sat: 'ש׳',
+        schedule_sun: 'א׳',
       },
     };
     
@@ -538,6 +644,7 @@ export class Timer24HCard extends LitElement implements LovelaceCard {
       await this.hass.callService('timer_24h', 'toggle_hour', {
         entity_id: this.config.entity,
         hour: hour,
+        ...this.scheduleServiceData(),
       });
     } catch (error) {
       console.error(`❌ Failed to toggle hour ${hour}:`, error);
@@ -557,6 +664,7 @@ export class Timer24HCard extends LitElement implements LovelaceCard {
         entity_id: this.config.entity,
         hour: hour,
         minute: minute,
+        ...this.scheduleServiceData(),
       });
       
       console.log(`✅ Service call completed for ${key}`);
@@ -1551,7 +1659,9 @@ export class Timer24HCard extends LitElement implements LovelaceCard {
             </div>
           </div>
         `}
-        
+
+        ${demo ? '' : this.renderScheduleTabs()}
+
         <div class="timer-container">
           <svg class="timer-svg" viewBox="0 0 400 400">
             <!-- Circles -->
@@ -1695,7 +1805,9 @@ export class Timer24HCard extends LitElement implements LovelaceCard {
               : this.renderThirtyMinuteSectors(timeSlots, centerX, centerY, innerRadius, middleRadius, outerRadius)}
 
             <!-- Current time highlight (drawn last so all sides stay uniform) -->
-            ${this.renderCurrentTimeHighlight(centerX, centerY, innerRadius, middleRadius, outerRadius)}
+            ${this.isShowingToday()
+              ? this.renderCurrentTimeHighlight(centerX, centerY, innerRadius, middleRadius, outerRadius)
+              : ''}
           </svg>
         </div>
         ${this.renderClimateControls()}
@@ -1737,7 +1849,37 @@ export class Timer24HCard extends LitElement implements LovelaceCard {
         margin-bottom: 4px;
         padding: 4px 8px 0 8px;
       }
-      
+
+      .schedule-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px;
+        padding: 2px 8px 0 8px;
+      }
+
+      .schedule-tab {
+        border: 1px solid var(--divider-color, #e0e0e0);
+        background: var(--card-background-color, #fff);
+        color: var(--secondary-text-color, #727272);
+        border-radius: 12px;
+        padding: 2px 10px;
+        font-size: 0.8rem;
+        cursor: pointer;
+        font-family: inherit;
+        line-height: 1.4;
+      }
+
+      .schedule-tab.today {
+        font-weight: bold;
+      }
+
+      .schedule-tab.selected {
+        background: var(--primary-color, #03a9f4);
+        border-color: var(--primary-color, #03a9f4);
+        color: var(--text-primary-color, #fff);
+      }
+
       .title {
         font-size: 1rem;
         font-weight: bold;

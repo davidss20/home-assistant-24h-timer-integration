@@ -24,12 +24,14 @@ from .const import (
     ATTR_HVAC_MODE,
     ATTR_MINUTE,
     ATTR_PERCENTAGE,
+    ATTR_SCHEDULE,
     ATTR_SLOT_RESOLUTION,
     ATTR_SLOTS,
     ATTR_TARGET_ENTITY_ID,
     ATTR_TEMPERATURE,
     DOMAIN,
     SERVICE_CLEAR_ALL,
+    SERVICE_COPY_SCHEDULE,
     SERVICE_SET_ACTIVATION_CONDITIONS,
     SERVICE_SET_ENABLED,
     SERVICE_SET_ENTITY_SETTINGS,
@@ -190,7 +192,9 @@ async def _async_register_services(hass: HomeAssistant) -> None:
                     if (entity_entry.config_entry_id == coordinator.config_entry.entry_id 
                         and entity_entry.entity_id == entity_id):
                         _LOGGER.info("✅ Found matching coordinator for entity_id=%s", entity_id)
-                        await coordinator.async_toggle_slot(hour, minute)
+                        await coordinator.async_toggle_slot(
+                            hour, minute, call.data.get(ATTR_SCHEDULE)
+                        )
                         return
         
         _LOGGER.warning("❌ No coordinator found for entity_id=%s", entity_id)
@@ -210,7 +214,9 @@ async def _async_register_services(hass: HomeAssistant) -> None:
                 for entity_entry in entity_registry.entities.values():
                     if (entity_entry.config_entry_id == coordinator.config_entry.entry_id
                         and entity_entry.entity_id == entity_id):
-                        await coordinator.async_toggle_hour(hour)
+                        await coordinator.async_toggle_hour(
+                            hour, call.data.get(ATTR_SCHEDULE)
+                        )
                         return
 
         _LOGGER.warning("❌ No coordinator found for entity_id=%s", entity_id)
@@ -228,7 +234,9 @@ async def _async_register_services(hass: HomeAssistant) -> None:
                 for entity_entry in entity_registry.entities.values():
                     if (entity_entry.config_entry_id == coordinator.config_entry.entry_id 
                         and entity_entry.entity_id == entity_id):
-                        await coordinator.async_set_slots(slots)
+                        await coordinator.async_set_slots(
+                            slots, call.data.get(ATTR_SCHEDULE)
+                        )
                         return
 
     async def handle_clear_all(call: ServiceCall) -> None:
@@ -243,7 +251,9 @@ async def _async_register_services(hass: HomeAssistant) -> None:
                 for entity_entry in entity_registry.entities.values():
                     if (entity_entry.config_entry_id == coordinator.config_entry.entry_id 
                         and entity_entry.entity_id == entity_id):
-                        await coordinator.async_clear_all()
+                        await coordinator.async_clear_all(
+                            call.data.get(ATTR_SCHEDULE)
+                        )
                         return
     
     async def handle_set_enabled(call: ServiceCall) -> None:
@@ -364,6 +374,34 @@ async def _async_register_services(hass: HomeAssistant) -> None:
 
         _LOGGER.warning("❌ No coordinator found for entity_id=%s", entity_id)
 
+    async def handle_copy_schedule(call: ServiceCall) -> None:
+        """Handle the copy_schedule service call."""
+        entity_id = call.data.get("entity_id")
+        source = call.data.get("source")
+        targets = call.data.get("targets")
+
+        for entry_id, data in hass.data[DOMAIN].items():
+            if isinstance(data, dict) and "coordinator" in data:
+                coordinator = data["coordinator"]
+
+                entity_registry = er.async_get(hass)
+                for entity_entry in entity_registry.entities.values():
+                    if (
+                        entity_entry.config_entry_id
+                        == coordinator.config_entry.entry_id
+                        and entity_entry.entity_id == entity_id
+                    ):
+                        if not targets:
+                            targets = [
+                                key
+                                for key in coordinator.schedule_keys()
+                                if key != source
+                            ]
+                        await coordinator.async_copy_schedule(source, targets)
+                        return
+
+        _LOGGER.warning("❌ No coordinator found for entity_id=%s", entity_id)
+
     # Register services if not already registered
     if not hass.services.has_service(DOMAIN, SERVICE_TOGGLE_SLOT):
         hass.services.async_register(
@@ -375,6 +413,7 @@ async def _async_register_services(hass: HomeAssistant) -> None:
                     vol.Required("entity_id"): cv.entity_id,
                     vol.Required(ATTR_HOUR): cv.positive_int,
                     vol.Required(ATTR_MINUTE): vol.In([0, 15, 30, 45]),
+                    vol.Optional(ATTR_SCHEDULE): cv.string,
                 }
             ),
         )
@@ -390,6 +429,7 @@ async def _async_register_services(hass: HomeAssistant) -> None:
                     vol.Required(ATTR_HOUR): vol.All(
                         vol.Coerce(int), vol.Range(min=0, max=23)
                     ),
+                    vol.Optional(ATTR_SCHEDULE): cv.string,
                 }
             ),
         )
@@ -403,6 +443,7 @@ async def _async_register_services(hass: HomeAssistant) -> None:
                 {
                     vol.Required("entity_id"): cv.entity_id,
                     vol.Required(ATTR_SLOTS): vol.All(cv.ensure_list, [dict]),
+                    vol.Optional(ATTR_SCHEDULE): cv.string,
                 }
             ),
         )
@@ -415,6 +456,21 @@ async def _async_register_services(hass: HomeAssistant) -> None:
             schema=vol.Schema(
                 {
                     vol.Required("entity_id"): cv.entity_id,
+                    vol.Optional(ATTR_SCHEDULE): cv.string,
+                }
+            ),
+        )
+
+    if not hass.services.has_service(DOMAIN, SERVICE_COPY_SCHEDULE):
+        hass.services.async_register(
+            DOMAIN,
+            SERVICE_COPY_SCHEDULE,
+            handle_copy_schedule,
+            schema=vol.Schema(
+                {
+                    vol.Required("entity_id"): cv.entity_id,
+                    vol.Required("source"): cv.string,
+                    vol.Optional("targets"): vol.All(cv.ensure_list, [cv.string]),
                 }
             ),
         )
