@@ -136,6 +136,28 @@ quarter_labels: always  # 15-min view: 'always' or 'selected' (only the tapped h
 | `home_sensors` | list | ❌ | Activation condition sensors (e.g., home presence, Shabbat mode, vacation) |
 | `home_logic` | string | ❌ | Condition logic: OR or AND |
 | `slot_resolution` | string | ❌ | Slot interval: `15` or `30` minutes (also in the card editor) |
+| `control_mode` | string | ❌ | `enforce` (default): keep entities in sync with the schedule at every slot. `transitions`: only switch entities when an on period starts or ends, so they can also be operated manually |
+| `schedule_mode` | string | ❌ | `daily` (default): one schedule for every day. `workweek`: one schedule for workdays and one for the weekend. `per_day`: a separate schedule for each day of the week |
+| `workdays` | list | ❌ | Days that use the workdays schedule in `workweek` mode (default Monday–Friday). All other days use the weekend schedule. Also sets the week order of the card tabs: the week starts on the first workday |
+
+### Entity Control Mode
+
+| Mode | What the timer does | Manual control |
+|------|---------------------|----------------|
+| **Keep in sync** (`enforce`, default) | At every slot boundary, at startup and whenever settings change, entities are set to match the schedule | A manual change is reverted at the next slot (within 15 minutes) |
+| **Only at start and end** (`transitions`) | Entities are turned on when an on period starts and turned off when it ends. Editing the current slot also counts as a start or end | Works: switch the entity on or off by hand at any time; the timer only acts at the next period start or end |
+
+In `transitions` mode, restarting Home Assistant, reloading the integration, enabling the timer or an activation condition becoming true does **not** switch entities. Activation conditions still apply: if they are not met when a period starts or ends, nothing is switched.
+
+### Weekday Schedules
+
+Choose **Weekday schedules** in the timer's *Configure* dialog:
+
+- **Same schedule every day** – the classic single clock
+- **Workdays + weekend** – two clocks; pick which days are workdays (for example Sunday–Thursday)
+- **Separate schedule for each day** – seven clocks, in week order starting on the first workday (Sunday–Thursday workdays give Sun … Sat)
+
+When you switch mode, new schedules start as a copy of the schedule that covered the same days, and switching back restores the earlier schedules. The card shows a row of tabs above the clock (today's tab is bold); tap a tab to view and edit that schedule. Period starts and ends are detected across midnight, so a period from Friday 23:00 to Saturday 01:00 works even when Friday and Saturday use different schedules.
 
 ### Card Settings
 
@@ -170,7 +192,7 @@ quarter_labels: always  # 15-min view: 'always' or 'selected' (only the tapped h
    - **30-minute view**: outer ring = full hours, inner ring = half hours
    - Switch between views from the card editor or timer Configure
 
-2. **🎯 Activation Conditions**: The integration checks configured sensors every minute
+2. **🎯 Activation Conditions**: The integration checks configured sensors when they change. Entity commands run at each slot boundary (every 15 minutes, or every 30 minutes in half-hour mode) and once at startup. It does not poll entities every minute.
    - **OR**: At least one condition must be met (active/on/true)
    - **AND**: All conditions must be met (active/on/true)
    - Leave empty to always activate entities
@@ -178,6 +200,8 @@ quarter_labels: always  # 15-min view: 'always' or 'selected' (only the tapped h
 3. **🔧 Entity Control**: If activation conditions are met and the time is active, entities will turn on automatically
    - For **climate** entities: applies the selected HVAC mode and temperature from the card
    - For **fan** entities: applies the selected speed percentage from the card
+   - If activation conditions are not met, the timer does not turn entities on or off. That includes the moment a condition becomes false, and every later slot boundary, until the conditions are met again
+   - When the conditions are met, an active slot turns entities on and an inactive slot turns them off
 
 4. **❄️ Climate / Fan Buttons**: When a climate or fan entity is in the controlled list, extra buttons appear under the timer to set temperature/mode or fan speed. These settings are used whenever the timer turns that entity on.
 
@@ -226,6 +250,30 @@ data:
     - hour: 15
       minute: 0
       isActive: false
+```
+
+### `schedule` field (weekday schedules)
+
+`toggle_slot`, `toggle_hour`, `set_slots` and `clear_all` accept an optional `schedule`: `all`, `workdays`, `weekend`, or `mon` … `sun`, depending on the schedule mode. Without it they change today's schedule.
+
+```yaml
+service: timer_24h.toggle_hour
+data:
+  entity_id: sensor.timer_24h_lighting
+  hour: 8
+  schedule: weekend
+```
+
+### `timer_24h.copy_schedule`
+
+Copy one schedule onto others (leave `targets` empty to copy onto every other schedule).
+
+```yaml
+service: timer_24h.copy_schedule
+data:
+  entity_id: sensor.timer_24h_lighting
+  source: mon
+  targets: [tue, wed, thu]
 ```
 
 ### `timer_24h.clear_all`
@@ -306,7 +354,12 @@ The timer sensor exposes several attributes that you can use in automations and 
 
 | Attribute | Type | Description |
 |-----------|------|-------------|
-| `time_slots` | list | All 96 time slots (15-minute segments) |
+| `time_slots` | list | All 96 time slots (15-minute segments) of today's schedule |
+| `control_mode` | string | `enforce` or `transitions` |
+| `schedule_mode` | string | `daily`, `workweek` or `per_day` |
+| `active_schedule` | string | Schedule used today (`all`, `workdays`, `weekend`, `mon` … `sun`) |
+| `schedule_days` | dict | Days covered by each schedule |
+| `schedules` | dict | Every schedule of the current mode as a 96-character string of `0`/`1` (index = hour × 4 + quarter) |
 | `current_slot` | dict | Current time slot with hour, minute, and isActive |
 | `home_status` | boolean | Whether activation conditions are met |
 | `home_sensors` | list | Activation condition entity IDs |
@@ -471,6 +524,11 @@ The integration includes full Hebrew support:
 - **תוויות 15 / 30 / 45**: בהגדרות הכרטיס אפשר לבחור בין הצגה תמידית על כל השעות לבין הצגה רק בשעה שנלחצה.
 - **30 דקות**: שתי טבעות קלאסיות — שעה בחוץ, חצי שעה בפנים.
 - מחליפים בתפריט עריכת הכרטיס או ב-Configure של הטיימר.
+
+### שליטה בישויות
+
+- אם תנאי ההפעלה לא מתקיימים, הטיימר לא מדליק ולא מכבה ישויות. זה כולל את הרגע שבו תנאי מתבטל, וגם כל גבול משבצת שאחריו, עד שהתנאים מתקיימים שוב.
+- כשהתנאים מתקיימים, משבצת פעילה מדליקה ישויות ומשבצת כבויה מכבה אותן.
 
 ## 🔧 Troubleshooting
 

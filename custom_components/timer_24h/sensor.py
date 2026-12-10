@@ -13,6 +13,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
+    ATTR_ACTIVE_SCHEDULE,
+    ATTR_CONTROL_MODE,
     ATTR_CONTROLLED_ENTITIES,
     ATTR_CURRENT_SLOT,
     ATTR_ENTITY_SETTINGS,
@@ -20,6 +22,9 @@ from .const import (
     ATTR_HOME_SENSORS,
     ATTR_HOME_STATUS,
     ATTR_LAST_UPDATE,
+    ATTR_SCHEDULE_DAYS,
+    ATTR_SCHEDULE_MODE,
+    ATTR_SCHEDULES,
     ATTR_SLOT_RESOLUTION,
     ATTR_TIME_SLOTS,
     CONF_ENTITY_SETTINGS,
@@ -53,6 +58,8 @@ class Timer24HEntity(CoordinatorEntity, SensorEntity):
     _attr_has_entity_name = True
     _attr_name = None
     _attr_icon = "mdi:timer-outline"
+    # Per-day schedules are large and change rarely; keep them out of history.
+    _unrecorded_attributes = frozenset({ATTR_SCHEDULES})
 
     def __init__(self, coordinator, config_entry: ConfigEntry) -> None:
         """Initialize the timer entity."""
@@ -69,7 +76,7 @@ class Timer24HEntity(CoordinatorEntity, SensorEntity):
             name=name,
             manufacturer="Timer 24H",
             model="24 Hour Timer",
-            sw_version="1.4.0",
+            sw_version="1.5.1",
         )
 
     @property
@@ -107,6 +114,12 @@ class Timer24HEntity(CoordinatorEntity, SensorEntity):
             ATTR_LAST_UPDATE: datetime.now().isoformat(),
             "enabled": self.coordinator.enabled,
             ATTR_SLOT_RESOLUTION: self.coordinator.slot_resolution,
+            ATTR_CONTROL_MODE: self.coordinator.control_mode,
+            ATTR_SCHEDULE_MODE: self.coordinator.schedule_mode,
+            ATTR_ACTIVE_SCHEDULE: self.coordinator.active_schedule,
+            ATTR_SCHEDULE_DAYS: self.coordinator.schedule_days(),
+            # One "0"/"1" character per quarter hour (index = hour*4 + quarter)
+            ATTR_SCHEDULES: self.coordinator.encoded_schedules(),
         }
 
     @callback

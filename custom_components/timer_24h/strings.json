@@ -9,7 +9,10 @@
           "entities": "Entities to Control",
           "home_sensors": "Activation Conditions (optional)",
           "home_logic": "Condition Logic",
-          "slot_resolution": "Slot interval"
+          "slot_resolution": "Slot interval",
+          "control_mode": "Entity control",
+          "schedule_mode": "Weekday schedules",
+          "workdays": "Workdays"
         }
       }
     },
@@ -30,8 +33,37 @@
           "entities": "Entities to Control",
           "home_sensors": "Activation Conditions (optional)",
           "home_logic": "Condition Logic",
-          "slot_resolution": "Slot interval"
+          "slot_resolution": "Slot interval",
+          "control_mode": "Entity control",
+          "schedule_mode": "Weekday schedules",
+          "workdays": "Workdays"
         }
+      }
+    }
+  },
+  "selector": {
+    "control_mode": {
+      "options": {
+        "enforce": "Keep entities in sync with the schedule (default)",
+        "transitions": "Only switch entities when an on period starts or ends (allows manual control)"
+      }
+    },
+    "schedule_mode": {
+      "options": {
+        "daily": "Same schedule every day",
+        "workweek": "Workdays + weekend",
+        "per_day": "Separate schedule for each day"
+      }
+    },
+    "workdays": {
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
       }
     }
   }

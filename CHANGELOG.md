@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-07
+
+### Changed
+- 📅 Per-day schedule tabs (and the day lists in `schedule_days`) start on the first workday, so Sunday–Thursday workdays show Sunday to Saturday. Monday–Friday workdays still show Monday to Sunday.
+
+## [1.5.0] - 2026-12-07
+
+### Added
+- 🖐️ **Entity control mode** option. *Keep in sync* (default) is the existing behavior. *Only at start and end* switches entities only when an on period starts or ends (or the current slot is edited), so they can also be switched manually in between.
+- 📅 **Weekday schedules** option: one schedule for every day (default), workdays + weekend with configurable workdays, or a separate schedule for each day. The card shows a tab per schedule.
+- `schedule` field on `toggle_slot`, `toggle_hour`, `set_slots` and `clear_all`, and a new `copy_schedule` service.
+- Sensor attributes `control_mode`, `schedule_mode`, `active_schedule`, `schedule_days` and `schedules`.
+
+## [1.4.5] - 2026-11-07
+
+### Fixed
+- 🛑 A blocked timer no longer turns entities off when an activation condition becomes false, or again at the next slot boundary. While conditions are unmet it sends no on or off commands. When the conditions are met again, an active slot turns entities on and an inactive slot turns them off.
+
+## [1.4.4] - 2026-10-25
+
+### Changed
+- ⏱️ Entity commands run when a slot begins (every 15 minutes, or every 30 minutes in half-hour mode), when an activation condition changes, and once after startup. The timer no longer polls entities every minute, so an air conditioner that did not accept a command is not commanded again until the next slot or condition change.
+
+## [1.4.3] - 2026-10-25
+
+### Fixed
+- 🔌 If the timer had turned entities on and an activation condition then became false during an active slot, entity control was skipped until the slot ended, so the entities stayed on. They now turn off as soon as the condition fails. A blocked timer still does not turn entities on, and it still does not turn off entities it never turned on.
+
+## [1.4.2] - 2026-09-22
+
+### Fixed
+- 🚫 Unmet activation conditions (for example Shabbat AND "at home" on a weekday) no longer turn controlled entities off just because the current clock hour is inactive. The timer turns entities off after a slot ends only if it had turned them on while the conditions were met. An active slot still does not turn entities on while conditions are unmet.
+
+## [1.4.1] - 2026-09-18
+
+### Fixed
+- ❄️ Climate/entities that were turned on during an active slot are now turned off when that slot ends, even if activation conditions have already become false. Unmet conditions still do not turn an entity on, and they no longer turn it off in the middle of an active slot.
+
 ## [1.4.0] - 2026-09-15
 
 ### Added

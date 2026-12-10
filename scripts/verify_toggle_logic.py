@@ -68,7 +68,12 @@ def check(name: str, ok: bool, detail: str = "") -> None:
 
 def make_coordinator(resolution: int, active: set[tuple[int, int]]) -> Timer24HCoordinator:
     coordinator = object.__new__(Timer24HCoordinator)
-    coordinator._time_slots = [
+    coordinator._control_mode = "enforce"
+    coordinator._schedule_mode = "daily"
+    coordinator._workdays = ["mon", "tue", "wed", "thu", "fri"]
+    coordinator.is_on_at = lambda *a, **k: False  # type: ignore[method-assign]
+    coordinator._schedules = {}
+    coordinator._schedules["all"] = [
         {"hour": hour, "minute": minute, "isActive": (hour, minute) in active}
         for hour in range(24)
         for minute in (0, 15, 30, 45)
